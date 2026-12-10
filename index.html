@@ -58,6 +58,9 @@
 html{scroll-behavior:smooth;font-size:120%;overscroll-behavior-y:none;}
 body{background:var(--bg);color:var(--ink);font-family:var(--fui);min-height:100vh;overflow-x:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior-y:none;}
 button{cursor:pointer;touch-action:manipulation;font-family:var(--fui);}
+/* The body blocks text selection for tap games; on iPad that also stopped the
+   pinyin box from taking taps and moving the caret. Text inputs opt back in. */
+input,textarea{user-select:text;-webkit-user-select:text;}
 input{font-family:var(--fui);}
 
 /* ── SCREENS ── */
@@ -439,14 +442,14 @@ body.nopy-mode .cu:hover{border-color:var(--gold-a35)!important;}
 .mcq-opt.correct::before{content:'✓ ';}
 .mcq-opt.wrong::before{content:'✗ ';}
 .py-input-row{display:flex;gap:.6rem;align-items:center;margin-top:.7rem;}
-.py-input{flex:1;background:var(--surface2);border:1.5px solid rgba(255,255,255,.1);
+.py-input{flex:1;min-width:0;background:var(--surface2);border:1.5px solid rgba(255,255,255,.1);
   border-radius:11px;padding:.75rem 1rem;color:#F5F0E6;font-size:1.12rem;font-weight:700;letter-spacing:.05em;
   outline:none;transition:border-color .18s;font-family:var(--fui);
   box-shadow:inset 0 0 0 1px var(--gold-a10);}
 .py-input:focus{border-color:var(--gold);}
 .py-input.ok{border-color:var(--jade);color:var(--jade);}
 .py-input.err{border-color:var(--wrong-text);color:var(--wrong-text);}
-.py-submit{background:var(--gold-dim);border:1px solid var(--gold);color:var(--gold);
+.py-submit{background:var(--gold-dim);border:1px solid var(--gold);color:var(--gold);min-height:52px;
   border-radius:11px;padding:.68rem 1.1rem;font-weight:700;font-size:.85rem;cursor:pointer;transition:all .18s;}
 .py-submit:hover{background:var(--gold);color:#1A0505;}
 .q-feedback{min-height:1.4rem;font-size:.82rem;font-weight:700;margin-top:.45rem;text-align:center;}
@@ -794,10 +797,12 @@ body.season-autumn{
 .panda-embed-frame{display:block;width:100%;height:62vh;min-height:420px;border:0;border-radius:10px;background:#101010;}
 .panda-fallback{display:grid;justify-items:center;gap:.6rem;padding:1.1rem .8rem;text-align:center;}
 .panda-fallback p{font-size:.78rem;color:var(--muted);line-height:1.55;max-width:420px;margin:0;}
-.pinyin-peek-bar{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.15);
-  border-radius:8px;padding:.35rem .55rem;cursor:pointer;font-size:.72rem;color:var(--muted);
-  margin-bottom:.45rem;user-select:none;}
-.pinyin-peek-bar.open{border-style:solid;border-color:var(--gold-a35);}
+.quiz-card.has-corner-hint{position:relative;}
+.py-corner-hint{position:absolute;top:.6rem;right:.6rem;min-height:52px;min-width:52px;padding:.3rem .8rem;
+  background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.2);border-radius:10px;
+  color:var(--muted);font-size:.8rem;font-weight:700;}
+.py-corner-hint.open{border-style:solid;border-color:var(--gold-a35);color:var(--gold);}
+.quiz-card.has-corner-hint .q-phase-lbl{padding-right:5.5rem;}
 .pinyin-peek-inner{display:none;margin-bottom:.5rem;font-size:.72rem;}
 .pinyin-peek-inner.show{display:block;}
 .pinyin-peek-inner .py-cell{padding:.28rem .32rem;min-width:44px;}
@@ -4956,6 +4961,9 @@ function restoreGateQuizSession(){
     gateAttempt:ps.gateAttempt?{...ps.gateAttempt}:null
   };
   mcqAnswered=ps.mcqAnswered||0;pyAnswered=ps.pyAnswered||0;sbBuilt=[...(ps.sbBuilt||[])];
+  // A restored round starts on an unanswered question, so no answer can be in
+  // flight. A lock left over from before would make every Check do nothing.
+  releaseAnswerLock();
   speakUsed=!!ps.speakUsed;pyHintUsed=!!ps.pyHintUsed;pyPeekUsed=!!ps.pyPeekUsed;
   // Put the level back before anything reads it. Every gate-keyed lookup in the
   // quiz falls back to curHSK, which selectPlayer has just set to 1.
@@ -7293,14 +7301,14 @@ function renderPYPhase(qc,scoreBar){
   speakUsed=false;pyPeekUsed=false;
   const q=quizSt.pyQ[pyAnswered];if(!q){nextPhase();return;}
   qc.innerHTML=scoreBar+`
-  <div class="quiz-card">
+  <div class="quiz-card has-corner-hint">
+    <button type="button" class="py-corner-hint" id="py-peek" onclick="togglePYPeeK()" title="Pinyin chart — using it removes the +3 bonus" aria-label="Hint: pinyin chart, removes the bonus">💡 Hint</button>
     <div class="q-phase-lbl">${quizSt.isChampion?'👑 CHAMPION · ':''}Pinyin Typing · 拼音练习 — Question ${pyAnswered+1} of ${quizSt.pyQ.length}</div>
     <div class="q-prompt-row"><div class="q-prompt">${q.zh}</div><button type="button" class="q-speak" id="py-speak" title="Tap to listen (no bonus if used)" aria-label="Listen to pronunciation">🔊</button></div>
-    <div class="pinyin-peek-bar" id="py-peek" onclick="togglePYPeeK()">📖 Pinyin chart (peek) · using this removes +3 bonus</div>
     <div class="pinyin-peek-inner" id="py-peek-in"></div>
-    <div class="q-text" style="text-align:center;">Type the pinyin for this character or word<br><small style="opacity:.6">(no tone marks needed · 🔕 no 🔊 / no peek = +3 bonus)</small></div>
+    <div class="q-text" style="text-align:center;">Type the pinyin for this character or word<br><small style="opacity:.6">(no tone marks needed · no 🔊 and no 💡 Hint = +3 bonus)</small></div>
     <div class="py-input-row">
-      <input class="py-input" id="py-in" type="text" placeholder="e.g. shui, zhong..." autocomplete="off" autocorrect="off" spellcheck="false">
+      <input class="py-input" id="py-in" type="text" placeholder="e.g. shui" autocomplete="off" autocorrect="off" spellcheck="false">
       <button class="py-submit" onclick="checkPY()">Check ✓</button>
     </div>
     <div class="q-feedback" id="q-fb"></div>
@@ -7311,13 +7319,49 @@ function renderPYPhase(qc,scoreBar){
   inp.onkeydown=e=>{if(e.key==='Enter')checkPY();};
 }
 
+/**
+ * One typed pinyin answer, reduced to letters for the comparison.
+ *
+ * Jess typed "nai nai" and "sheng bing" on her iPad and was marked wrong
+ * (2026-12-09). The plain-keyboard path already passed; what an iPad adds is
+ * the trouble: a double space becomes ". ", the Chinese keyboard separates
+ * syllables with an apostrophe, and some children type tone numbers. Tone marks
+ * may also arrive as a letter plus a combining mark. All of those carry no
+ * spelling, so they drop out; v and u: are the usual ways to type ü.
+ */
+function normalizePinyinAnswer(text){
+  return String(text||'').toLowerCase().normalize('NFD')
+    .replace(/u\u0308/g,'ü').replace(/[\u0300-\u036f]/g,'')
+    .replace(/u:/g,'ü').replace(/v/g,'ü')
+    .replace(/[^a-zü]/g,'')
+    // After j, q, x and y the ü is written u ("ju"), so "jv" must read "ju" too.
+    .replace(/([jqxy])ü/g,'$1u');
+}
+/** Han characters in the box: the Chinese keyboard committed the word. */
+function hasHanChars(text){return /[\u3400-\u9fff\uf900-\ufaff]/.test(String(text||''));}
+
 function checkPY(){
   const q=quizSt.pyQ[pyAnswered];if(!q)return;
-  if(!lockAnswer())return;
   const inp=document.getElementById('py-in');
-  const val=stripTones(inp.value.trim().replace(/\s/g,''));
-  const correct=stripTones(q.correct.replace(/\s/g,''));
   const fb=document.getElementById('q-fb');
+  // Characters are not a pinyin answer, but they are not a wrong one either: the
+  // keyboard was on Chinese. Nothing is scored; she types again.
+  if(hasHanChars(inp.value)){
+    fb.className='q-feedback err';
+    fb.textContent='Use the ABC keyboard to type pinyin letters, then tap Check.';
+    inp.value='';
+    return;
+  }
+  const val=normalizePinyinAnswer(inp.value);
+  // An empty box (or only dots and numbers) is not an answer. A double tap on
+  // Check right after the box was cleared used to score it wrong.
+  if(!val){
+    fb.className='q-feedback';
+    fb.textContent='Type the pinyin first, then tap Check.';
+    return;
+  }
+  if(!lockAnswer())return;
+  const correct=normalizePinyinAnswer(q.correct);
   const w=quizSt.vocab.find(v=>v.zh===q.zh);
   const goNext=()=>{
     releaseAnswerLock();

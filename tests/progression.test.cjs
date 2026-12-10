@@ -3112,3 +3112,109 @@ test("A09: a level with no story file is fetched once, not on every hub render",
   await a.loadLevelStories(2); await a.loadLevelStories(2);
   assert.equal(calls, 3);
 });
+
+// ── 2026-12-09: Part II typing on an iPad ─────────────────────────────────
+// Jess typed "nai nai" and "sheng bing" in the Gate 2 boss quiz and was marked
+// wrong. The plain-keyboard path passed; these are the forms an iPad keyboard
+// adds (double-space full stop, Chinese-keyboard apostrophe, tone numbers,
+// combining tone marks, capitals), plus v / u: for ü.
+
+function pinyinRound(a, words) {
+  const vocab = words.map(([zh, py]) => ({ zh, py, en: "x" }));
+  a.quizSt = {
+    did: 2, phase: 1, score: 0, phaseScores: [0, 0, 0], vocab,
+    questions: [], pyQ: vocab.map((w) => ({ zh: w.zh, correct: a.stripTones(w.py) })),
+    sbPack: [], sbRound: 0, isChampion: false, mcqN: 0, pyN: vocab.length, sbN: 0,
+    maxScore: 100, quizCorrect: 0, quizAttempts: 0,
+  };
+  a.pyAnswered = 0;
+  a.launchConfetti = () => {};                   // the round can end on a timer
+  a.releaseAnswerLock();
+}
+
+test("Part II: iPad forms of a right answer are marked right", () => {
+  const typed = [
+    ["奶奶", "nǎi nai", "nai nai"],
+    ["奶奶", "nǎi nai", "nainai"],
+    ["奶奶", "nǎi nai", "Nai nai"],
+    ["奶奶", "nǎi nai", "nai. nai"],
+    ["奶奶", "nǎi nai", "nai'nai"],
+    ["奶奶", "nǎi nai", "nai3nai5"],
+    ["奶奶", "nǎi nai", "nǎinai"],
+    ["奶奶", "nǎi nai", " NAI NAI "],
+    ["生病", "shēng bìng", "sheng bing"],
+    ["生病", "shēng bìng", "shengbing."],
+    ["生病", "shēng bìng", "shēngbìng"],
+    ["绿", "lǜ", "lv"],
+    ["绿", "lǜ", "lu:"],
+    ["绿", "lǜ", "lü"],
+    ["去", "qù", "qv"],
+    ["去", "qù", "qu"],
+  ];
+  for (const [zh, py, input] of typed) {
+    const a = app();
+    F.installState(a);
+    pinyinRound(a, [[zh, py]]);
+    a.document.getElementById("py-in").value = input;
+    a.checkPY();
+    assert.equal(a.quizSt.quizCorrect, 1, `${JSON.stringify(input)} for ${zh} is right`);
+  }
+});
+
+test("Part II: a wrong spelling is still wrong", () => {
+  for (const [zh, py, input] of [["奶奶", "nǎi nai", "nai"], ["生病", "shēng bìng", "shenbing"], ["绿", "lǜ", "lu"]]) {
+    const a = app();
+    F.installState(a);
+    pinyinRound(a, [[zh, py]]);
+    a.document.getElementById("py-in").value = input;
+    a.checkPY();
+    assert.equal(a.quizSt.quizAttempts, 1, `${JSON.stringify(input)} is scored`);
+    assert.equal(a.quizSt.quizCorrect, 0, `${JSON.stringify(input)} for ${zh} is wrong`);
+  }
+});
+
+test("Part II: Chinese characters are not scored; she types again", () => {
+  const a = app();
+  F.installState(a);
+  pinyinRound(a, [["奶奶", "nǎi nai"]]);
+  const inp = a.document.getElementById("py-in");
+  inp.value = "奶奶";
+  a.checkPY();
+  assert.equal(a.quizSt.quizAttempts, 0, "no attempt recorded");
+  assert.equal(a.quizSt.score, 0);
+  assert.equal(inp.value, "", "the box is cleared for pinyin");
+  assert.match(a.document.getElementById("q-fb").textContent, /ABC keyboard/);
+  inp.value = "nainai";
+  a.checkPY();
+  assert.equal(a.quizSt.quizCorrect, 1, "the next pinyin answer is taken");
+});
+
+test("Part II: a resumed quiz opens the answer lock", () => {
+  const a = app();
+  F.installState(a);
+  a.launchConfetti = () => {};
+  a.lockAnswer();                                // a lock left from before
+  a.state.jenn.pendingSessions.gate = {
+    did: 2, phase: 1, score: 0, phaseScores: [0, 0, 0],
+    vocab: [{ zh: "奶奶", py: "nǎi nai", en: "grandma" }], questions: [],
+    pyQ: [{ zh: "奶奶", correct: "nai nai" }], sbPack: [], sbRound: 0,
+    isChampion: false, mcqN: 0, pyN: 1, sbN: 0, maxScore: 11,
+    quizCorrect: 0, quizAttempts: 0, pyAnswered: 0,
+  };
+  assert.equal(a.restoreGateQuizSession(), true);
+  a.document.getElementById("py-in").value = "nai nai";
+  a.checkPY();
+  assert.equal(a.quizSt.quizCorrect, 1, "Check works after the resume");
+});
+
+test("Part II: an empty box or only dots and numbers is not scored", () => {
+  for (const input of ["", "   ", ".", "3"]) {
+    const a = app();
+    F.installState(a);
+    pinyinRound(a, [["奶奶", "nǎi nai"]]);
+    a.document.getElementById("py-in").value = input;
+    a.checkPY();
+    assert.equal(a.quizSt.quizAttempts, 0, `${JSON.stringify(input)} records no attempt`);
+    assert.match(a.document.getElementById("q-fb").textContent, /Type the pinyin first/);
+  }
+});

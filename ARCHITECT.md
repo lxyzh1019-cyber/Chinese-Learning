@@ -934,8 +934,14 @@ question: show Chinese character → pick English meaning from 4 options, OR
 
 ### Phase 1 — Pinyin Typing
 10–12 questions. Show Chinese → type pinyin (tone marks not required).
-`stripTones()` normalises before comparing. Base +8 per correct; +3 bonus if
-no 🔊 and no peek. A pinyin chart "peek" is available but removes the bonus.
+`normalizePinyinAnswer()` reduces both sides to letters before comparing: it
+drops tone marks (precomposed or combining), spaces, full stops, apostrophes and
+tone numbers, and reads `v` / `u:` as `ü` — the forms an iPad keyboard adds
+(2026-12-09). Chinese characters in the box are not scored: the child is asked
+to type pinyin on the ABC keyboard; an empty box is not scored either. Base +8 per correct; +3 bonus if no 🔊 and
+no peek. The pinyin chart "peek" opens from the "💡 Hint" button in the
+question card's top-right corner and removes the bonus. Every button here is at
+least 52 px tall, and a restored round releases the answer lock.
 
 ### Phase 2 — Sentence Builder
 3 sentences. Shuffled word chips; player drags them into correct order.
