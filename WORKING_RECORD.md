@@ -62,6 +62,7 @@ Rule: 3 fix rounds, or 2 recurrences, or a fix causing a nearby regression → n
 | R4 stage 12: confirm merge, close plan | COMPLETE | branch tip 6b3ef34 is an ancestor of `origin/main`; plan v5 closed |
 
 ## Checks and evidence
+- 2026-12-10 Plan v1 Part II fixes (Jess's report 2026-12-09): `npm test` 351/351 (346 + 5 new); browser check iPad portrait, landscape and 390 px phone: hint top-right, all Part II buttons 52 px, "nai. nai" and "sheng'bing" right, 奶奶 asks for pinyin; an empty box is not scored. Found on the way: the Check button sat off-screen at 390 px wide (fixed). Not checked: a real iPad keyboard.
 - 2026-10-10 Plan v6 tree (fresh clone of `main` f57bd11 + `apply_v6.py`): `npm run verify` 344/344; layout check 20 screens × 4 sizes, 0 CLIP/TAP/EDGE/PAGE; student play gates 1–3: hub = pop-up after all 12 games, 0 script errors; fake-Firestore run: first save of session 2 lands, status synced. Trace pen simulated (tracing library blocked in the sandbox).
 - 2026-09-21 `bash tests/replay-hooks.sh` → passed=14 failed=0
 - 2026-09-22 `bash tests/replay-hooks.sh` after the `ARCHITECT.md` round → passed=14 failed=0

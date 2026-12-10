@@ -30,7 +30,7 @@ Locked features of the current version. Every edit is checked against this list 
 - "Resume last activity" restores any saved session.
 
 ## Gate quiz
-- Three phases: character/meaning multiple choice, pinyin typing (tones not required, chart peek removes the bonus), sentence builder (3 sentences; alternates accepted). Hard Boss adds 2 multiple-choice and 2 pinyin questions and can earn the "no hints" badge.
+- Three phases: character/meaning multiple choice, pinyin typing (tones not required; spaces, dots, apostrophes and tone numbers ignored, v = ü; Chinese characters ask for pinyin instead of scoring; the chart peek is the "💡 Hint" button in the card's top-right corner and removes the bonus), sentence builder (3 sentences; alternates accepted). Hard Boss adds 2 multiple-choice and 2 pinyin questions and can earn the "no hints" badge.
 - Scoring: +10 / +8 / +20 per correct, with no-assistance bonuses; stars from accuracy (>85% 3★, >70% 2★, >55% 1★).
 - A gate clears when the best quiz is ≥90% with 3★ **and** all four games are at 3★ for that gate, before its timer runs out.
 - Completion pays once (`evaluateGateCompletion`); a replay pays nothing.
